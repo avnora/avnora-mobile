@@ -1,55 +1,39 @@
-<p align="center" style="margin: 64px 0 80px;">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg">
-    <img alt="Avnora" src=".github/assets/logo-light.svg" height="56">
-  </picture>
-</p>
+[![Avnora Logo](https://raw.githubusercontent.com/avnora/.github/main/profile/assets/logo.svg)](https://github.com/avnora/avnora-mobile)
 
 ## About AvnoraMobile
 
-> **Note:** This repository contains the core code of the AvnoraMobile framework. If you want to build an application using AvnoraMobile, start with the [Quick Start](#quick-start).
+> **Note:** This repository contains the core code of the AvnoraMobile framework. If you want to build an application using AvnoraMobile, visit the main [AvnoraMobile repository](https://github.com/avnora/avnora-mobile).
 
-**AvnoraMobile is a full-stack mobile framework for building ambitious cross-platform applications.**
+AvnoraMobile is a full-stack mobile framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. AvnoraMobile gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
 
-Follows the **AvnoraPHP** architecture pattern: core mobile subsystems live in `core/`, screens in `app/screens/`, models in `app/models/`, and routes in `routes/mobile.js`.
+- [Simple, fast routing engine](https://github.com/avnora/avnora-mobile/blob/main/DOCS.md#routing)
+- Expressive [request validation](https://github.com/avnora/avnora-mobile/blob/main/DOCS.md#validation)
+- Multiple back-ends for [session](https://github.com/avnora/avnora-mobile/blob/main/DOCS.md#sessions) and [cache](https://github.com/avnora/avnora-mobile/blob/main/DOCS.md#cache) storage
+- Expressive, intuitive [database ORM](https://github.com/avnora/avnora-mobile/blob/main/DOCS.md#models)
+- Database agnostic [schema migrations](https://github.com/avnora/avnora-mobile/blob/main/DOCS.md#migrations)
+- [Robust background job processing](https://github.com/avnora/avnora-mobile/blob/main/DOCS.md#queues)
+- [Concurrent task management](https://github.com/avnora/avnora-mobile/blob/main/DOCS.md#tasks)
+- [Real-time event broadcasting](https://github.com/avnora/avnora-mobile/blob/main/DOCS.md#broadcasting)
+- Modern full-stack frontend integration
 
----
+AvnoraMobile is accessible, yet powerful, providing tools needed for large, robust applications. A superb combination of simplicity, elegance, and innovation gives you a complete toolset required to build any application with which you are tasked.
 
-## Quick Start
+## Learning AvnoraMobile
 
-```sh
-node avnora about
-node avnora test
-node avnora add android
-node avnora sync
-```
+AvnoraMobile has extensive and thorough [documentation](https://github.com/avnora/avnora-mobile/blob/main/DOCS.md), making it a breeze to get started with the framework. If you're new to AvnoraMobile, start with the [Quick Start](https://github.com/avnora/avnora-mobile/blob/main/DOCS.md#quick-start).
 
-## Core Capabilities
+## Contributing
 
-- **Cross-Platform Builds:** Web, Android, iOS, and desktop targets.
-- **Native Bridges:** Kotlin and Swift bridge templates with a JS-to-native fallback.
-- **Mobile Subsystems:** Bridge, router, store, device, plugins, native UI, live reload, sync, and OTA updates.
-- **Models & Data:** Standard `User`, `EmailLog`, and `SystemSetting` models with offline-first storage.
-- **Security & Device Support:** Permissions, encrypted vault, biometrics, background tasks, push, deep links, payments, and realtime clients.
-- **Project Tooling:** Project-local CLI for adding platforms, syncing assets, generating screens/controllers/models, testing, and diagnostics.
+We welcome bug reports and feature ideas as [issues](https://github.com/avnora/avnora-mobile/issues). This repository doesn't accept pull requests from outside contributors. Instead, once the Avnora team approves an issue, an agent makes the change and opens the pull request.
 
-## Project Structure
+## Code of Conduct
 
-```text
-app/
-  models/            User, EmailLog, SystemSetting
-  screens/           Application screens
-core/                Mobile kernel, bridges, plugins, UI, and services
-migrations/          Initial database migration
-routes/              Screen routes
-dist/                Web bundle synced to platforms
-tests/               Mobile framework tests
-```
+In order to ensure that the Avnora community is welcoming to all, please review and abide by the [Code of Conduct](https://github.com/avnora/.github/blob/main/CODE_OF_CONDUCT.md).
 
-## Models & Migrations
+## Security Vulnerabilities
 
-The initial migration creates the standard `users`, `email_logs`, and `system_settings` tables.
+Please review [our security policy](https://github.com/avnora/avnora-mobile/security/policy) on how to report security vulnerabilities.
 
 ## License
 
-MIT ? see [LICENSE](LICENSE).
+AvnoraMobile is open-sourced software licensed under the [MIT license](https://github.com/avnora/avnora-mobile/blob/main/LICENSE).
