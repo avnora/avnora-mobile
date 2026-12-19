@@ -1,4 +1,9 @@
-[<img alt="Avnora Logo" src="https://raw.githubusercontent.com/avnora/.github/main/profile/assets/avnora-logo.svg" width="220">](https://github.com/avnora/avnora-mobile)
+<p align="center">
+  <a href="https://github.com/avnora/avnora-mobile">
+    <img alt="Avnora Logo" src="https://raw.githubusercontent.com/avnora/.github/main/profile/assets/avnora-logo.svg" width="220">
+  </a>
+</p>
+
 
 ## About AvnoraMobile
 
