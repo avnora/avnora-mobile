@@ -8,6 +8,7 @@ export function up(db) {
     bp.string('first_name', 255);
     bp.string('last_name', 255);
     bp.integer('status');
+    bp.string('role', 50);
     bp.timestamps();
   });
   db.createTable('email_logs', (bp) => {
