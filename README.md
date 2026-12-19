@@ -1,8 +1,12 @@
-# AvnoraMobile
+# About AvnoraMobile
 
-**Mobile development framework** from **AVNORA** — *Engineering What's Next.*
+> **Note:** This repository contains the core code of the AvnoraMobile framework. If you want to build an application using AvnoraMobile, start with the [Quick Start](#quick-start).
 
-Follows the exact **AvnoraPHP** architecture pattern: all core mobile subsystems (**Bridge, Router, Store, Device, Plugins, Event, Sync**) live inside `core/`, with screens in `app/screens/`, routes in `routes/mobile.js`, and a project-local `avnora` CLI.
+**AvnoraMobile is a full-stack mobile framework for building ambitious cross-platform applications.**
+
+Follows the **AvnoraPHP** architecture pattern: core mobile subsystems live in `core/`, screens in `app/screens/`, models in `app/models/`, and routes in `routes/mobile.js`.
+
+---
 
 ## Quick Start
 
@@ -13,10 +17,32 @@ node avnora add android
 node avnora sync
 ```
 
-## Structure
+## Core Capabilities
 
-- `core/` — `Application`, `Bridge`, `Router`, `Event`, `Store`, `Device`, `Plugins`, `PluginsBuiltin` (16 plugins), `AppServices` (12 services), `StateAndForms`, `MobileDb`, `SecureVault`, `NativeUI`, `NativeThread`, `LiveReload`, `Sync`
-- `app/screens/` — Application screens
-- `routes/mobile.js` — Screen routes & middleware
-- `dist/` — Web bundle synced into `android/` and `ios/`
-- `avnora` — Project-local CLI (`add`, `sync`, `run`, `serve`, `pwa:init`, `config:check`, `doctor`, `clean`, `make:screen`, `make:plugin`, `make:controller`, `make:model`, `make:middleware`, `make:service`, `route:list`, `test`, `about`, `help`)
+- **Cross-Platform Builds:** Web, Android, iOS, and desktop targets.
+- **Native Bridges:** Kotlin and Swift bridge templates with a JS-to-native fallback.
+- **Mobile Subsystems:** Bridge, router, store, device, plugins, native UI, live reload, sync, and OTA updates.
+- **Models & Data:** Standard `User`, `EmailLog`, and `SystemSetting` models with offline-first storage.
+- **Security & Device Support:** Permissions, encrypted vault, biometrics, background tasks, push, deep links, payments, and realtime clients.
+- **Project Tooling:** Project-local CLI for adding platforms, syncing assets, generating screens/controllers/models, testing, and diagnostics.
+
+## Project Structure
+
+```text
+app/
+  models/            User, EmailLog, SystemSetting
+  screens/           Application screens
+core/                Mobile kernel, bridges, plugins, UI, and services
+migrations/          Initial database migration
+routes/              Screen routes
+dist/                Web bundle synced to platforms
+tests/               Mobile framework tests
+```
+
+## Models & Migrations
+
+The initial migration creates the standard `users`, `email_logs`, and `system_settings` tables.
+
+## License
+
+MIT ? see [LICENSE](LICENSE).
