@@ -1,3 +1,10 @@
+<div align="center" style="padding: 24px 0;">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg">
+    <img alt="Avnora" src=".github/assets/logo-light.svg" height="56">
+  </picture>
+</div>
+
 # About AvnoraMobile
 
 > **Note:** This repository contains the core code of the AvnoraMobile framework. If you want to build an application using AvnoraMobile, start with the [Quick Start](#quick-start).
