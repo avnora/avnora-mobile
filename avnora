@@ -1,0 +1,296 @@
+#!/usr/bin/env node
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { Application } from './core/Application.js';
+import { addPlatform, syncWebAssets } from './core/Sync.js';
+import { checkEnvironment, validateConfig, generateManifest, generateServiceWorker, cleanPlatforms } from './core/BuildAndDoctor.js';
+import { runReleaseCheck } from './core/ReleaseCheck.js';
+import { startLiveServer } from './core/LiveReload.js';
+import { registerRoutes } from './routes/mobile.js';
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const cfgPath = path.join(rootDir, 'avnora.config.json');
+const config = fs.existsSync(cfgPath) ? JSON.parse(fs.readFileSync(cfgPath, 'utf8')) : {};
+const app = new Application(config);
+registerRoutes(app.router);
+
+const args = process.argv.slice(2);
+const command = args[0] || 'help';
+
+function cliHeader(title) {
+  console.log(`\nAVNORA ${title}`);
+  console.log('─'.repeat(52));
+}
+function cliOk(msg) { console.log(`  [OK]   ${msg}`); }
+function cliInfo(msg) { console.log(`  [INFO] ${msg}`); }
+function cliErr(msg, code = 1) { console.log(`  [ERR]  ${msg}\n`); process.exit(code); }
+
+function createFile(dir, name, suffix, content) {
+  const finalName = suffix && !name.endsWith(suffix) ? name + suffix : name;
+  const rel = `${dir}/${finalName}.js`;
+  const full = path.join(rootDir, rel);
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  if (fs.existsSync(full)) cliErr(`File already exists: ${rel}`);
+  fs.writeFileSync(full, content, 'utf8');
+  return rel;
+}
+
+switch (command) {
+  case 'add': {
+    cliHeader('AvnoraMobile · Add Platform');
+    const platform = (args[1] || '').toLowerCase();
+    if (!platform) cliErr('Specify platform: node avnora add android|ios');
+    try {
+      const res = addPlatform(rootDir, platform, config);
+      cliOk(`Added ${res.platform} native shell in ./${res.platform}`);
+      cliInfo('Next: run `node avnora sync`\n');
+    } catch (e) {
+      cliErr(e.message);
+    }
+    break;
+  }
+
+  case 'sync': {
+    cliHeader('AvnoraMobile · Sync Assets');
+    try {
+      const synced = syncWebAssets(rootDir, config);
+      if (synced.length === 0) cliInfo('No platforms added yet. Run `node avnora add android` or `ios`.\n');
+      else cliOk(`Synced ${config.webDir || 'dist'} to: ${synced.join(', ')}\n`);
+    } catch (e) {
+      cliErr(e.message);
+    }
+    break;
+  }
+
+  case 'make:screen': {
+    cliHeader('Generator · Screen');
+    const name = args[1];
+    if (!name) cliErr('Provide a screen name. Example: node avnora make:screen ProfileScreen');
+    const cls = name.endsWith('Screen') ? name : `${name}Screen`;
+    const rel = createFile('app/screens', name, 'Screen', `export class ${cls} {\n  render() {\n    return { title: '${cls}' };\n  }\n}\n`);
+    cliOk(`Created ${rel}\n`);
+    break;
+  }
+
+  case 'make:plugin': {
+    cliHeader('Generator · Native Plugin');
+    const name = args[1];
+    if (!name) cliErr('Provide a plugin name. Example: node avnora make:plugin CameraPlugin');
+    const cls = name.endsWith('Plugin') ? name : `${name}Plugin`;
+    const rel = createFile('app/plugins', name, 'Plugin', `import { Bridge } from '../../core/Bridge.js';\n\nexport const ${cls} = {\n  async run(args = {}) {\n    return Bridge.invoke('${cls}', 'run', args);\n  },\n};\n`);
+    cliOk(`Created ${rel}\n`);
+    break;
+  }
+
+  case 'make:controller': {
+    cliHeader('Generator · Controller');
+    const name = args[1];
+    if (!name) cliErr('Provide a controller name. Example: node avnora make:controller AuthController');
+    const cls = name.endsWith('Controller') ? name : `${name}Controller`;
+    const rel = createFile('app/controllers', name, 'Controller', `export class ${cls} {\n  async index(ctx) {\n    return { ok: true, screen: ctx.path };\n  }\n}\n`);
+    cliOk(`Created ${rel}\n`);
+    break;
+  }
+
+  case 'make:model': {
+    cliHeader('Generator · Model');
+    const name = args[1];
+    if (!name) cliErr('Provide a model name. Example: node avnora make:model User');
+    const rel = createFile('app/models', name, '', `export class ${name} {\n  constructor(data = {}) {\n    Object.assign(this, data);\n  }\n}\n`);
+    cliOk(`Created ${rel}\n`);
+    break;
+  }
+
+  case 'make:middleware': {
+    cliHeader('Generator · Middleware');
+    const name = args[1];
+    if (!name) cliErr('Provide a middleware name. Example: node avnora make:middleware AuthMiddleware');
+    const cls = name.endsWith('Middleware') ? name : `${name}Middleware`;
+    const rel = createFile('app/middlewares', name, 'Middleware', `export async function ${cls}(ctx, next) {\n  return next();\n}\n`);
+    cliOk(`Created ${rel}\n`);
+    break;
+  }
+
+  case 'make:service': {
+    cliHeader('Generator · Service');
+    const name = args[1];
+    if (!name) cliErr('Provide a service name. Example: node avnora make:service ApiService');
+    const cls = name.endsWith('Service') ? name : `${name}Service`;
+    const rel = createFile('app/services', name, 'Service', `import { Http } from '../../core/AppServices.js';\n\nexport const ${cls} = {\n  async fetchAll() {\n    return Http.get('/items');\n  },\n};\n`);
+    cliOk(`Created ${rel}\n`);
+    break;
+  }
+
+  case 'doctor': {
+    cliHeader('AvnoraMobile Environment Doctor');
+    for (const row of checkEnvironment()) {
+      const tag = row.ok ? '[PASS]' : '[MISS]';
+      console.log(`  ${row.tool.padEnd(20)} ${tag}  ${row.version}`);
+    }
+    console.log('');
+    break;
+  }
+
+  case 'pwa:init': {
+    cliHeader('PWA Generator');
+    const m = generateManifest(rootDir, config);
+    const sw = generateServiceWorker(rootDir, config);
+    cliOk(`Generated ${path.relative(rootDir, m)}`);
+    cliOk(`Generated ${path.relative(rootDir, sw)}\n`);
+    break;
+  }
+
+  case 'config:check': {
+    cliHeader('Config Validator');
+    const res = validateConfig(config);
+    if (res.ok) cliOk(`Valid avnora.config.json (${config.appName} / ${config.appId})\n`);
+    else cliErr(res.errors.join('; '));
+    break;
+  }
+
+  case 'clean': {
+    cliHeader('Clean Native Platforms');
+    const count = cleanPlatforms(rootDir);
+    cliOk(`Removed ${count} native platform folder(s).\n`);
+    break;
+  }
+
+  case 'ci:init': {
+    cliHeader('GitHub Actions Mobile CI');
+    const wfDir = path.join(rootDir, '.github', 'workflows');
+    fs.mkdirSync(wfDir, { recursive: true });
+    const yaml = `name: AvnoraMobile CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: '24'\n      - run: node avnora config:check\n      - run: node avnora test\n`;
+    fs.writeFileSync(path.join(wfDir, 'mobile-ci.yml'), yaml, 'utf8');
+    cliOk('Generated .github/workflows/mobile-ci.yml\n');
+    break;
+  }
+
+  case 'assets:init': {
+    cliHeader('Mobile Brand Assets');
+    const resDir = path.join(rootDir, 'resources');
+    fs.mkdirSync(resDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(resDir, 'splash.json'),
+      JSON.stringify({ background: '#0B0D0E', accent: '#EF6505', appName: config.appName || 'AvnoraMobile' }, null, 2) + '\n'
+    );
+    cliOk('Generated resources/splash.json\n');
+    break;
+  }
+
+  case 'release:check': {
+    cliHeader('Store Release Pre-Flight Audit');
+    const report = runReleaseCheck(rootDir, config);
+    for (const [label, ok] of report.checks) {
+      console.log(`  ${label.padEnd(46)} ${ok ? '[PASS]' : '[WARN]'}`);
+    }
+    console.log('  ' + '─'.repeat(50));
+    cliInfo(`Score: ${report.passed}/${report.total} checks ready.\n`);
+    break;
+  }
+
+  case 'serve': {
+    const port = parseInt(args[1] || '7373', 10) || 7373;
+    const distDir = path.resolve(rootDir, config.webDir || 'dist');
+    startLiveServer(distDir, port, (p) => {
+      cliHeader('AvnoraMobile Live Reload Server');
+      cliOk(`Listening on http://localhost:${p} (watching ${config.webDir || 'dist'})`);
+      cliInfo('Press Ctrl+C to stop.\n');
+    });
+    break;
+  }
+
+  case 'run': {
+    const platform = (args[1] || 'android').toLowerCase();
+    cliHeader(`AvnoraMobile · Run ${platform}`);
+    const platformDir = path.join(rootDir, platform);
+    if (!fs.existsSync(platformDir)) {
+      cliErr(`Platform '${platform}' not added yet. Run 'node avnora add ${platform}' first.`);
+    }
+    syncWebAssets(rootDir, config);
+    cliOk(`Synced ${config.webDir || 'dist'} into ./${platform}`);
+    if (platform === 'android') {
+      const adb = spawnSync('adb devices', { shell: true, encoding: 'utf8' });
+      if (adb.status !== 0) {
+        cliInfo('ADB not found in PATH. Open ./android in Android Studio to build & run on emulator/device.\n');
+      } else {
+        cliInfo('Connected ADB devices:\n' + (adb.stdout || '').trim() + '\n');
+      }
+    } else {
+      cliInfo('Open ./ios in Xcode to build & run on iOS Simulator/device.\n');
+    }
+    break;
+  }
+
+  case 'route:list': {
+    cliHeader('Registered Screens');
+    const routes = app.router.getRoutes();
+    for (const r of routes) {
+      console.log(`  SCREEN   ${r.path.padEnd(26)} ${r.name || '(unnamed)'}`);
+    }
+    cliInfo(`Total: ${routes.length} screen(s).\n`);
+    break;
+  }
+
+  case 'plugins:list': {
+    cliHeader('Built-in Native Plugins');
+    const builtins = [
+      'Haptics', 'Camera', 'Geolocation', 'Clipboard', 'Share', 'Network', 'Battery',
+      'Biometrics', 'Toast', 'Dialog', 'Browser', 'StatusBar', 'SplashScreen',
+      'Keyboard', 'Filesystem', 'Permissions', 'Media', 'BarcodeScanner', 'Sensors',
+      'InAppPurchase', 'Wallet', 'Push', 'NativeUI',
+    ];
+    for (const p of builtins) cliOk(p);
+    cliInfo(`Total: ${builtins.length} built-in native bridge plugins.\n`);
+    break;
+  }
+
+  case 'test': {
+    cliHeader('AvnoraMobile Test Runner');
+    const res = spawnSync('node', ['--test', path.join(rootDir, 'tests', 'MobileTest.js')], { stdio: 'inherit' });
+    process.exit(res.status ?? 0);
+  }
+
+  case 'about': {
+    cliHeader('AvnoraMobile Framework v1.0.0');
+    console.log(`  App Name:   ${config.appName || 'AvnoraMobile'}`);
+    console.log(`  App ID:     ${config.appId || 'com.avnora.mobile'}`);
+    console.log(`  Web Dir:    ${config.webDir || 'dist'}`);
+    console.log(`  Node.js:    ${process.version}\n`);
+    break;
+  }
+
+  case 'help':
+  case '--help':
+  case '-h':
+    cliHeader("AvnoraMobile CLI v1.0.0 — Engineering What's Next.");
+    console.log('  Usage: node avnora <command> [args]\n');
+    console.log('    add <android|ios>     Add native mobile shell');
+    console.log('    sync                  Sync web bundle into native shells');
+    console.log('    make:screen NAME      Create a new screen');
+    console.log('    make:plugin NAME      Create a new native bridge plugin');
+    console.log('    make:controller NAME  Create a new mobile controller');
+    console.log('    make:model NAME       Create a new mobile model');
+    console.log('    make:middleware NAME  Create a new route middleware');
+    console.log('    make:service NAME     Create a new API/data service');
+    console.log('    pwa:init              Generate manifest.webmanifest & sw.js');
+    console.log('    ci:init               Generate GitHub Actions mobile CI workflow');
+    console.log('    assets:init           Generate mobile splash & icon config');
+    console.log('    release:check         Run store release pre-flight audit');
+    console.log('    config:check          Validate avnora.config.json');
+    console.log('    doctor                Check Android/iOS build tools');
+    console.log('    clean                 Remove generated android/ and ios/ folders');
+    console.log('    serve [PORT]          Start live-reload preview server (default: 7373)');
+    console.log('    run <android|ios>     Sync assets and launch on device/emulator');
+    console.log('    route:list            List registered screen routes');
+    console.log('    plugins:list          List all built-in native plugins');
+    console.log('    test                  Run mobile framework tests');
+    console.log('    about                 Show AvnoraMobile info\n');
+    break;
+
+  default:
+    cliHeader('Unknown Command');
+    cliErr(`Command '${command}' not found. Run 'node avnora help'.`);
+}
